@@ -94,3 +94,33 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+### `artifacts/thread-weaver` (`@workspace/thread-weaver`)
+
+**ThreadGen** — Web3 content intelligence React+Vite app. Converts on-chain data (tokens, wallets, protocols, X handles) into publish-ready X threads.
+
+- **Stack**: React 18, Vite, Tailwind CSS v4, Zustand (persist), react-router-dom, Recharts, Framer Motion, Lucide, Sonner, Zod
+- **Preview path**: `/` (root)
+- **Port**: `18748` (auto-assigned by Replit)
+- **Dark mode**: Always-on dark mode via `document.documentElement.classList.add('dark')` in main.tsx
+- **State**: Zustand with localStorage persist key `thread-gen-v2`
+
+#### Key files
+- `src/stores/app-store.ts` — Zustand store (generate, history, presets, watchlist, integrations)
+- `src/lib/demo-data.ts` — deterministic demo data seeded by entity name
+- `src/lib/parser.ts` — entity type/chain detection from raw input
+- `src/types/index.ts` — Zod schemas + TS types for all entities
+- `src/components/AppShell.tsx` — sidebar nav + header layout
+- `src/components/AnalyticsPanel.tsx` — metrics, Recharts, insights, source trace
+- `src/components/ThreadEditorPanel.tsx` — editable posts, hook/CTA swap, export
+- `src/pages/GeneratePage.tsx` — main generation flow
+
+#### Pages
+- `/` — Landing page
+- `/app` — Dashboard (stats, recent history, watchlist preview)
+- `/app/generate` — Generate threads from on-chain data
+- `/app/history` — Saved generations with search/filter
+- `/app/presets` — Writing style presets (CRUD)
+- `/app/watchlist` — Tracked entities with notes
+- `/app/integrations` — API key management (Birdeye, Helius, Alchemy, DefiLlama, Dune, AI)
+- `/app/settings` — Default generation settings, mode toggle
