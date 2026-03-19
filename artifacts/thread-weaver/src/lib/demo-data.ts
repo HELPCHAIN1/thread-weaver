@@ -1,4 +1,4 @@
-import type { EntitySnapshot, ThreadDraft, InsightBlock, ChartSeries, SourceTrace } from '@/types';
+import type { EntitySnapshot, NarrativeAngle, InsightBlock, ChartSeries, SourceTrace } from '@/types';
 import { generateId } from './format';
 
 function days(n: number): { x: string; y: number }[] {
@@ -35,26 +35,31 @@ export function generateDemoSnapshot(name: string, entityType: string): EntitySn
   ];
 
   const holderChange = Math.round(30 + seed * 2);
-  const volChange = Math.round(200 + seed * 10);
   const concentration = Math.round(35 + (seed % 20));
+  const holderCount = holderBase + 4800;
+  const vol24h = volBase + 900000;
 
   const insights: InsightBlock[] = [
-    { id: generateId(), type: 'growth', title: 'Accelerating holder growth', description: `${name} has seen a ${holderChange}% increase in unique holders over the past 30 days, indicating strong organic adoption.`, confidence: 'high', sourceBasis: 'Holder count trend', metric: 'holders_30d_change', value: `+${holderChange}%` },
-    { id: generateId(), type: 'signal', title: 'Volume spike detected', description: `Trading volume surged ${volChange}% in the last 72 hours compared to the 7-day average, suggesting heightened market interest.`, confidence: 'high', sourceBasis: 'Volume data', metric: 'volume_72h_vs_7d', value: `+${volChange}%` },
-    { id: generateId(), type: 'opportunity', title: 'Undervalued relative to activity', description: 'On-chain activity metrics suggest the current market cap may not fully reflect user engagement levels.', confidence: 'medium', sourceBasis: 'MC vs activity ratio' },
-    { id: generateId(), type: 'risk', title: `Top 10 wallets hold ${concentration}%`, description: `Concentration risk is moderate. The top 10 wallets control ${concentration}% of circulating supply.`, confidence: 'high', sourceBasis: 'Holder distribution', metric: 'top10_concentration', value: `${concentration}%` },
-    { id: generateId(), type: 'caution', title: 'Low liquidity depth', description: 'Order book depth within 2% of market price is relatively thin, which could amplify volatility in either direction.', confidence: 'medium', sourceBasis: 'Liquidity analysis' },
-    { id: generateId(), type: 'neutral', title: 'Consistent developer activity', description: 'GitHub commits have remained steady with 15–20 commits/week over the past month.', confidence: 'medium', sourceBasis: 'Development metrics' },
+    { id: generateId(), type: 'growth', title: 'Accelerating holder growth', description: `${name} has seen a ${holderChange}% increase in unique holders over the past 30 days. The growth rate is above the 7-day average, suggesting organic adoption is compounding.`, confidence: 'high', sourceBasis: 'Holder count trend', metric: 'holders_30d_change', value: `+${holderChange}%` },
+    { id: generateId(), type: 'signal', title: 'Volume spike vs 7-day avg', description: `Trading volume surged 240% in the last 72 hours compared to the 7-day average. This is typically a precursor signal to price action and suggests informed positioning.`, confidence: 'high', sourceBasis: 'Volume data', metric: 'volume_72h_vs_7d', value: `+240%` },
+    { id: generateId(), type: 'opportunity', title: 'Undervalued vs activity', description: 'Market cap to on-chain activity ratio is below historical average for comparable protocols, suggesting the market has not yet priced in current engagement levels.', confidence: 'medium', sourceBasis: 'MC/activity ratio' },
+    { id: generateId(), type: 'risk', title: `Top 10 wallets hold ${concentration}%`, description: `Wallet concentration risk is moderate. The top 10 addresses control ${concentration}% of circulating supply. A coordinated sell from any of these would amplify volatility.`, confidence: 'high', sourceBasis: 'Holder distribution', metric: 'top10_concentration', value: `${concentration}%` },
+    { id: generateId(), type: 'caution', title: 'Thin liquidity depth', description: 'Order book depth within 2% of market price is relatively thin, which could amplify volatility in either direction during periods of high activity.', confidence: 'medium', sourceBasis: 'Liquidity analysis' },
+    { id: generateId(), type: 'neutral', title: 'Steady dev activity', description: 'GitHub commit frequency has remained consistent at 15–20 commits/week over the past 4 weeks, indicating active development without a recent surge or slowdown.', confidence: 'medium', sourceBasis: 'Development metrics' },
+  ];
+
+  const narrativeAngles: NarrativeAngle[] = [
+    { id: generateId(), angle: 'Underdog accumulation setup', description: `${name} is accumulating holders quietly while broader market attention is elsewhere — classic pre-move setup`, strength: 'strong' },
+    { id: generateId(), angle: 'Volume leads price thesis', description: 'On-chain volume is running hot while price remains suppressed — historically this pattern precedes a repricing event', strength: 'moderate' },
+    { id: generateId(), angle: 'Organic growth story', description: 'Holder growth is organic and consistent rather than spike-driven, which is associated with durable community growth', strength: 'moderate' },
+    { id: generateId(), angle: 'Risk/reward asymmetry', description: `With concentration risk acknowledged, the data still presents a potentially asymmetric opportunity for informed investors`, strength: 'weak' },
   ];
 
   const sourceTraces: SourceTrace[] = [
     { id: generateId(), source: 'DefiLlama', metric: 'TVL', value: `$${(40 + seed).toFixed(1)}M`, timestamp: Date.now(), confidence: 'high' },
-    { id: generateId(), source: 'Birdeye', metric: 'Holders', value: holderBase + 4800, timestamp: Date.now(), confidence: 'high' },
-    { id: generateId(), source: 'Demo Mode', metric: 'Volume 24h', value: `$${(volBase / 1e6).toFixed(1)}M`, timestamp: Date.now(), confidence: 'low', notes: 'Simulated — configure integrations for live data' },
+    { id: generateId(), source: 'Demo Mode', metric: 'Holders', value: holderCount, timestamp: Date.now(), confidence: 'low', notes: 'Simulated — configure Birdeye for live data' },
+    { id: generateId(), source: 'Demo Mode', metric: 'Volume 24h', value: `$${(vol24h / 1e6).toFixed(1)}M`, timestamp: Date.now(), confidence: 'low', notes: 'Simulated — configure integrations for live data' },
   ];
-
-  const holderCount = holderBase + 4800;
-  const vol24h = volBase + 900000;
 
   return {
     id: generateId(),
@@ -66,6 +71,7 @@ export function generateDemoSnapshot(name: string, entityType: string): EntitySn
     metrics: {
       holders: holderCount,
       holders_24h_change: 2.4,
+      holders_30d_change: holderChange,
       volume_24h: vol24h,
       volume_7d: vol24h * 6.8,
       tx_count_24h: 1240 + seed * 5,
@@ -79,107 +85,35 @@ export function generateDemoSnapshot(name: string, entityType: string): EntitySn
       revenue_24h: 38400,
       top10_concentration: concentration,
       liquidity_depth_2pct: 1200000,
+      dev_commits_weekly: 18,
     },
     charts,
     insights,
+    narrativeAngles,
+    opportunities: [
+      `Market cap vs on-chain activity ratio is below historical average — potential repricing catalyst if trend holds`,
+      `Holder growth is outpacing comparable protocols in the same category`,
+      `Volume/liquidity ratio suggests pre-move accumulation pattern`,
+    ],
+    risks: [
+      `Top ${concentration}% supply concentration in 10 wallets creates reflexive sell-pressure risk`,
+      `Liquidity depth within 2% of market price is thin — amplifies volatility in both directions`,
+      `Demo mode data — all metrics are simulated, not real on-chain data`,
+    ],
+    missingData: [
+      'Real-time holder data (requires Birdeye/Helius key)',
+      'Wallet age distribution (requires Alchemy key)',
+      'Historical fee/revenue data (requires DefiLlama)',
+    ],
+    holderTrend: 'accelerating',
+    volumeTrend: 'spiking',
+    priceTrend: 'ranging',
+    concentration: concentration > 45 ? 'high' : 'medium',
+    confidenceNote: 'Low confidence — running in demo mode with simulated data. Configure integrations for high-confidence analysis.',
     sourceTraces,
     timestamp: Date.now(),
     providers: ['Demo Mode'],
     partial: false,
-  };
-}
-
-export function generateDemoThread(snapshot: EntitySnapshot, tone: string): ThreadDraft {
-  const { name } = snapshot;
-
-  const toneHooks: Record<string, { id: string; content: string }[]> = {
-    punchy: [
-      { id: generateId(), content: `🧵 ${name} just quietly crossed a milestone most people missed.\n\nHere's what the on-chain data actually shows 👇` },
-      { id: generateId(), content: `Everyone's sleeping on ${name}.\n\nI dug into the data. Here's what I found.\n\nThread 🧵` },
-      { id: generateId(), content: `The ${name} chart isn't telling the full story.\n\nOn-chain metrics paint a very different picture.\n\nLet me break it down ⬇️` },
-    ],
-    analytical: [
-      { id: generateId(), content: `Analysis: ${name} — a data-driven breakdown of current on-chain metrics.\n\nKey observations below 🧵` },
-      { id: generateId(), content: `I ran a full on-chain review of ${name}.\n\nHere's what the metrics actually say — no narratives, just data 🧵` },
-      { id: generateId(), content: `${name} on-chain report — 30-day holder trends, volume analysis, and risk factors.\n\nFull thread 👇` },
-    ],
-    conversational: [
-      { id: generateId(), content: `Been spending time looking at ${name} lately and wanted to share what I found.\n\nSome interesting patterns in the data 👇` },
-      { id: generateId(), content: `So I was digging into ${name} this morning and noticed something worth talking about...\n\nThread 🧵` },
-      { id: generateId(), content: `Quick thread on ${name} — some things that caught my eye in the on-chain data this week.` },
-    ],
-  };
-
-  const hooks = (toneHooks[tone] || toneHooks['punchy']).map(h => ({ ...h, id: generateId() }));
-
-  const ctas = [
-    { id: generateId(), content: `If this was useful, follow me for more on-chain breakdowns.\n\nLike & RT the first tweet to help others find this thread. 🙏` },
-    { id: generateId(), content: `DYOR — this is analysis, not financial advice.\n\nBut the data doesn't lie.\n\nFollow for more alpha threads. 🔔` },
-    { id: generateId(), content: `What do you think — bullish or bearish on ${name}?\n\nDrop your take below 👇\n\nFollow for daily on-chain analysis.` },
-  ];
-
-  const holderCount = (snapshot.metrics.holders as number) || 16800;
-  const vol24h = (snapshot.metrics.volume_24h as number) || 8400000;
-  const price = (snapshot.metrics.price as number) || 2.34;
-  const priceChange = (snapshot.metrics.price_change_24h as number) || 5.7;
-  const mcap = (snapshot.metrics.market_cap as number) || 234000000;
-  const concentration = (snapshot.metrics.top10_concentration as number) || 42;
-
-  const posts = [
-    {
-      id: generateId(),
-      content: hooks[0].content,
-      charCount: hooks[0].content.length,
-      isHook: true,
-      isCTA: false,
-    },
-    {
-      id: generateId(),
-      content: `📊 Key metrics:\n\n• Holders: ${(holderCount / 1000).toFixed(1)}K (+2.4% 24h)\n• Volume: $${(vol24h / 1e6).toFixed(1)}M (24h)\n• Price: $${price.toFixed(2)} (+${priceChange.toFixed(1)}%)\n• Market Cap: $${(mcap / 1e6).toFixed(0)}M\n\nBut the numbers alone don't tell the full story...`,
-      charCount: 0,
-      isHook: false,
-      isCTA: false,
-    },
-    {
-      id: generateId(),
-      content: `🔍 What caught my attention:\n\nHolder growth is accelerating — up ${snapshot.insights[0]?.value || '38%'} in 30 days.\n\nThis isn't whale accumulation. Small wallets are growing fastest.\n\nThat's organic adoption, not speculation.`,
-      charCount: 0,
-      isHook: false,
-      isCTA: false,
-    },
-    {
-      id: generateId(),
-      content: `📈 Volume tells a similar story.\n\n72-hour volume is ${snapshot.insights[1]?.value || '240%'} above the 7-day average.\n\nWhen on-chain activity leads price action, that's usually a signal worth watching.`,
-      charCount: 0,
-      isHook: false,
-      isCTA: false,
-    },
-    {
-      id: generateId(),
-      content: `⚠️ Risks to watch:\n\n• Top 10 wallets hold ${concentration}% of supply\n• Liquidity depth is relatively thin\n• High volatility potential in both directions\n\nAlways size positions accordingly. Not financial advice.`,
-      charCount: 0,
-      isHook: false,
-      isCTA: false,
-    },
-    {
-      id: generateId(),
-      content: ctas[0].content,
-      charCount: ctas[0].content.length,
-      isHook: false,
-      isCTA: true,
-    },
-  ];
-
-  posts.forEach(p => { p.charCount = p.content.length; });
-
-  return {
-    id: generateId(),
-    entitySnapshotId: snapshot.id,
-    tone: tone as any,
-    posts,
-    hooks,
-    ctas,
-    createdAt: Date.now(),
-    presetUsed: 'balanced',
+    isFallback: true,
   };
 }

@@ -1,0 +1,148 @@
+You built the app with the wrong generation architecture and it must be corrected immediately.
+
+This product is a real Web3 content intelligence and thread generation workspace, not a template-based thread writer with attached stats.
+
+The core issue:
+Gemini is not acting like the true final synthesis engine. The app currently behaves as if it is using pre-made or semi-static thread templates, and the generated thread does not meaningfully change when tone, style, or length settings are changed. This is wrong and must be fixed at the architectural level.
+
+You must rebuild the generation pipeline so that:
+
+1. All connected data providers fetch and return structured data.
+   These include:
+   - Birdeye
+   - Helius
+   - Alchemy
+   - DefiLlama
+   - Dune
+   - AI Provider = Gemini
+
+2. The data from these providers must be normalized into a deep internal research object.
+   This object must include as much useful information as possible, such as:
+   - entity type
+   - project/token/protocol identity
+   - chain
+   - address
+   - symbol
+   - holder count
+   - holder trends
+   - volume trends
+   - transaction trends
+   - wallet concentration
+   - fee/revenue metrics
+   - smart insights
+   - detected opportunities
+   - detected risks
+   - narrative angles
+   - confidence levels
+   - source trace
+   - unavailable data notes
+
+3. Gemini must become the true final generation engine.
+   Gemini must receive the structured research object plus all generation controls and produce the final thread from that.
+   It must not rely on generic thread templates as the main output source.
+   Remove or demote any static/prebuilt thread template logic that is currently acting as the real generation system.
+
+4. The output must be clearly shaped by user-selected controls.
+   The following controls must materially change the generated output:
+   - tone
+   - thread length
+   - style preset
+   - CTA style
+   - include risks toggle
+   - include comparison toggle
+   - include source trace toggle
+   - emoji density
+   - writing profile settings
+
+5. Tone modes must behave differently in actual output:
+   - Balanced: measured, fair, evidence-led, includes upside and risk
+   - Punchy: sharper, more energetic, stronger hook rhythm
+   - Aggressive: more forceful, more conviction-driven, more intense pacing
+   - Conversational: natural, human, relaxed but smart
+   - Analytical: reasoning-heavy, structured, data-first
+
+These tones must differ in:
+   - sentence rhythm
+   - hook style
+   - claim strength
+   - pacing
+   - CTA style
+   - narrative structure
+
+6. Thread length must be enforced structurally.
+   Implement hard output rules:
+   - Long thread = target 12 posts
+   - Each post in long mode should be detailed and target at least 200 characters minimum
+   - Medium thread = target 7 to 9 posts
+   - Short thread = target 4 to 6 posts
+   - If generated output is too short, automatically expand/regenerate until it respects the selected structure
+
+7. The thread must not be shallow.
+   Gemini must interpret data, not just mention metrics.
+   Avoid generic filler, repeated phrases, and lazy hype wording.
+   Each post must contribute a distinct analytical point.
+
+8. The generation pipeline must work like this:
+   - resolve entity
+   - fetch provider data
+   - normalize provider data
+   - generate research summary object
+   - attach user-selected generation controls
+   - send final structured prompt payload to Gemini
+   - receive true Gemini output
+   - render hooks, thread, CTA, and alternates
+
+9. Add explicit debugging visibility.
+   I want a developer-visible panel or log that shows:
+   - whether Gemini was actually called
+   - what structured research payload was sent
+   - what generation settings were sent
+   - whether fallback mode was used
+   - whether any provider failed
+   - whether the result came from live generation or fallback logic
+
+10. If Gemini is unavailable, fallback mode must be clearly marked.
+    Do not make fallback output look like live AI output.
+    Show a visible system state if the app is in fallback mode.
+
+11. Improve the information/research pane.
+    The information pane must become much more detailed and much richer.
+    It should include:
+    - project overview
+    - detailed metrics
+    - trends
+    - source coverage
+    - risks
+    - opportunities
+    - narrative angles
+    - confidence notes
+    - missing data notes
+    - source trace summary
+
+12. Rebuild the panel system to support real workspace flexibility.
+    All major panes must support:
+    - drag resizing from left to right
+    - min and max width constraints
+    - collapse/close
+    - restore/reopen
+    - persistent layout state if possible
+
+13. Tone switching and length switching must trigger real regeneration.
+    When a user changes tone or length, do not show the same output.
+    It must regenerate meaningfully from the same research payload or rewrite the current draft in a visibly different way.
+
+14. Make the generated thread genuinely long and detailed when requested.
+    Do not produce short shallow tweet fragments pretending to be a long thread.
+    Long mode must feel properly expanded and rich.
+
+15. Audit the entire app and remove any logic that causes:
+    - same output across different tone modes
+    - same output across different thread lengths
+    - static thread templates overriding Gemini
+    - fake AI behavior
+    - shallow generic outputs disconnected from the research payload
+
+Do not explain.
+Do not summarize.
+Do not stop halfway.
+Implement these changes directly in the codebase with full corrections across architecture, UI behavior, generation pipeline, and panel flexibility.

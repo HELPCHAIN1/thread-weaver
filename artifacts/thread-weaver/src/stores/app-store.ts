@@ -1,23 +1,31 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { EntitySnapshot, ThreadDraft, GenerationSettings, GenerationPhase, UserPreset, WatchlistItem, SavedGeneration, ToneType } from '@/types';
+import type {
+  EntitySnapshot, ThreadDraft, ThreadPost, GenerationSettings, GenerationPhase,
+  UserPreset, WatchlistItem, SavedGeneration, ToneType, GenerationDebug, NarrativeAngle
+} from '@/types';
 import { DEFAULT_PRESETS } from '@/lib/constants';
 import { generateId } from '@/lib/format';
 import { parseInput } from '@/lib/parser';
-import { generateDemoSnapshot, generateDemoThread } from '@/lib/demo-data';
+import { generateDemoSnapshot } from '@/lib/demo-data';
+
+const BASE_URL = import.meta.env.BASE_URL?.replace(/\/$/, '') || '';
+const API_BASE = `${BASE_URL}/api`;
 
 interface AppState {
   mode: 'demo' | 'live';
   setMode: (m: 'demo' | 'live') => void;
 
   phase: GenerationPhase;
+  generationError: string | null;
   currentInput: string;
   currentSnapshot: EntitySnapshot | null;
   currentThreads: ThreadDraft[];
+  lastDebug: GenerationDebug | null;
   settings: GenerationSettings;
   setSettings: (s: Partial<GenerationSettings>) => void;
   generate: (input: string) => Promise<void>;
-  regenerateThread: (tone: ToneType) => void;
+  regenerateThread: (tone: ToneType) => Promise<void>;
 
   updatePost: (threadId: string, postId: string, content: string) => void;
   addPost: (threadId: string, afterPostId: string) => void;
@@ -29,6 +37,7 @@ interface AppState {
   saveGeneration: () => void;
   deleteGeneration: (id: string) => void;
   loadGeneration: (id: string) => void;
+  clearHistory: () => void;
 
   presets: UserPreset[];
   addPreset: (p: Omit<UserPreset, 'id' | 'createdAt'>) => void;
@@ -48,6 +57,77 @@ interface AppState {
   testIntegration: (provider: string) => Promise<'configured' | 'error'>;
 }
 
+async function callGenerateAPI(snapshot: EntitySnapshot, settings: GenerationSettings): Promise<{
+  posts: string[];
+  alternateHooks: string[];
+  alternateCTAs: string[];
+  debug: GenerationDebug;
+}> {
+  const research = {
+    entityType: snapshot.entityType,
+    chain: snapshot.chain,
+    name: snapshot.name,
+    symbol: snapshot.symbol,
+    address: snapshot.address,
+    description: `${snapshot.name} is a ${snapshot.entityType} on ${snapshot.chain}`,
+    metrics: snapshot.metrics,
+    holderTrend: snapshot.holderTrend,
+    volumeTrend: snapshot.volumeTrend,
+    txTrend: 'unknown',
+    priceTrend: snapshot.priceTrend,
+    concentration: snapshot.concentration,
+    liquidityDepth: 'moderate',
+    insights: snapshot.insights,
+    narrativeAngles: snapshot.narrativeAngles || [],
+    opportunities: snapshot.opportunities || [],
+    risks: snapshot.risks || [],
+    missingData: snapshot.missingData || [],
+    confidenceNote: snapshot.confidenceNote,
+    sourceTraces: snapshot.sourceTraces,
+    providers: snapshot.providers,
+    isFallback: snapshot.isFallback,
+  };
+
+  const response = await fetch(`${API_BASE}/thread/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ research, settings }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`API error ${response.status}`);
+  }
+
+  return response.json();
+}
+
+function postsFromStrings(raw: string[], snapshotId: string): ThreadPost[] {
+  return raw.map((content, i) => ({
+    id: generateId(),
+    content,
+    charCount: content.length,
+    isHook: i === 0,
+    isCTA: i === raw.length - 1,
+  }));
+}
+
+function buildFallbackThread(snapshot: EntitySnapshot, settings: GenerationSettings, raw: string[], hooks: string[], ctas: string[]): ThreadDraft {
+  const posts = postsFromStrings(raw, snapshot.id);
+  const altHooks = hooks.map(h => ({ id: generateId(), content: h }));
+  const altCTAs = ctas.map(c => ({ id: generateId(), content: c }));
+  return {
+    id: generateId(),
+    entitySnapshotId: snapshot.id,
+    tone: settings.tone,
+    posts,
+    hooks: altHooks.length ? altHooks : [{ id: generateId(), content: posts[0]?.content || '' }],
+    ctas: altCTAs.length ? altCTAs : [{ id: generateId(), content: posts[posts.length - 1]?.content || '' }],
+    createdAt: Date.now(),
+    presetUsed: settings.presetId,
+    fromAI: false,
+  };
+}
+
 export const useAppStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -55,12 +135,15 @@ export const useAppStore = create<AppState>()(
       setMode: (m) => set({ mode: m }),
 
       phase: 'idle',
+      generationError: null,
       currentInput: '',
       currentSnapshot: null,
       currentThreads: [],
+      lastDebug: null,
       settings: {
         tone: 'balanced',
         threadLength: 'medium',
+        customPostCount: undefined,
         emojiDensity: 2,
         ctaStyle: 'engage',
         includeRisks: true,
@@ -74,51 +157,98 @@ export const useAppStore = create<AppState>()(
       setSettings: (s) => set((st) => ({ settings: { ...st.settings, ...s } })),
 
       generate: async (input: string) => {
-        set({ currentInput: input, phase: 'parsing', currentSnapshot: null, currentThreads: [] });
+        set({ currentInput: input, phase: 'parsing', generationError: null, currentSnapshot: null, currentThreads: [], lastDebug: null });
         const parsed = parseInput(input);
         if (!parsed.isValid) {
-          set({ phase: 'failed' });
+          set({ phase: 'failed', generationError: 'Could not determine input type. Try a contract address, protocol name, or @handle.' });
           return;
         }
+
         const delay = (ms: number) => new Promise(r => setTimeout(r, ms));
         set({ phase: 'fetching' });
-        await delay(900);
+        await delay(600);
         set({ phase: 'normalizing' });
-        await delay(450);
+        await delay(350);
         set({ phase: 'analyzing' });
-        await delay(650);
-        set({ phase: 'charting' });
-        await delay(450);
+        await delay(500);
 
         const snapshot = generateDemoSnapshot(parsed.identifier, parsed.entityType);
         set({ currentSnapshot: snapshot, phase: 'writing' });
-        await delay(750);
 
         const { settings } = get();
-        const thread = generateDemoThread(snapshot, settings.tone);
-        set({ currentThreads: [thread], phase: 'success' });
+        try {
+          const result = await callGenerateAPI(snapshot, settings);
+          const thread: ThreadDraft = {
+            id: generateId(),
+            entitySnapshotId: snapshot.id,
+            tone: settings.tone,
+            posts: postsFromStrings(result.posts, snapshot.id),
+            hooks: result.alternateHooks.map(h => ({ id: generateId(), content: h })),
+            ctas: result.alternateCTAs.map(c => ({ id: generateId(), content: c })),
+            createdAt: Date.now(),
+            presetUsed: settings.presetId,
+            fromAI: !result.debug?.fallbackMode,
+            generationTimeMs: result.debug?.generationTimeMs,
+          };
+          if (thread.hooks.length === 0 && thread.posts[0]) {
+            thread.hooks = [{ id: generateId(), content: thread.posts[0].content }];
+          }
+          if (thread.ctas.length === 0 && thread.posts[thread.posts.length - 1]) {
+            thread.ctas = [{ id: generateId(), content: thread.posts[thread.posts.length - 1].content }];
+          }
+          set({ currentThreads: [thread], phase: 'success', lastDebug: result.debug || null });
+        } catch (err: any) {
+          set({
+            phase: 'failed',
+            generationError: err?.message || 'Generation failed',
+            lastDebug: {
+              aiCalled: false,
+              fallbackMode: true,
+              fallbackReason: err?.message || 'API unreachable',
+              providerStatus: { gemini: 'failed' },
+              generationTimeMs: 0,
+              postCount: 0,
+            },
+          });
+        }
       },
 
-      regenerateThread: (tone) => {
-        const { currentSnapshot } = get();
+      regenerateThread: async (tone: ToneType) => {
+        const { currentSnapshot, settings } = get();
         if (!currentSnapshot) return;
-        const thread = generateDemoThread(currentSnapshot, tone);
-        set((st) => ({
-          currentThreads: [...st.currentThreads, thread],
-          settings: { ...st.settings, tone },
-        }));
+        set((st) => ({ settings: { ...st.settings, tone } }));
+        const newSettings = { ...settings, tone };
+        try {
+          const result = await callGenerateAPI(currentSnapshot, newSettings);
+          const thread: ThreadDraft = {
+            id: generateId(),
+            entitySnapshotId: currentSnapshot.id,
+            tone,
+            posts: postsFromStrings(result.posts, currentSnapshot.id),
+            hooks: result.alternateHooks.map(h => ({ id: generateId(), content: h })),
+            ctas: result.alternateCTAs.map(c => ({ id: generateId(), content: c })),
+            createdAt: Date.now(),
+            presetUsed: newSettings.presetId,
+            fromAI: !result.debug?.fallbackMode,
+            generationTimeMs: result.debug?.generationTimeMs,
+          };
+          if (thread.hooks.length === 0 && thread.posts[0]) {
+            thread.hooks = [{ id: generateId(), content: thread.posts[0].content }];
+          }
+          if (thread.ctas.length === 0 && thread.posts[thread.posts.length - 1]) {
+            thread.ctas = [{ id: generateId(), content: thread.posts[thread.posts.length - 1].content }];
+          }
+          set((st) => ({ currentThreads: [...st.currentThreads, thread], lastDebug: result.debug || null }));
+        } catch (err) {
+          console.error('Regeneration failed', err);
+        }
       },
 
       updatePost: (threadId, postId, content) =>
         set((st) => ({
           currentThreads: st.currentThreads.map(t =>
             t.id === threadId
-              ? {
-                  ...t,
-                  posts: t.posts.map(p =>
-                    p.id === postId ? { ...p, content, charCount: content.length } : p
-                  ),
-                }
+              ? { ...t, posts: t.posts.map(p => p.id === postId ? { ...p, content, charCount: content.length } : p) }
               : t
           ),
         })),
@@ -128,7 +258,7 @@ export const useAppStore = create<AppState>()(
           currentThreads: st.currentThreads.map(t => {
             if (t.id !== threadId) return t;
             const idx = t.posts.findIndex(p => p.id === afterPostId);
-            const newPost = { id: generateId(), content: '', charCount: 0, isHook: false, isCTA: false };
+            const newPost: ThreadPost = { id: generateId(), content: '', charCount: 0, isHook: false, isCTA: false };
             const posts = [...t.posts];
             posts.splice(idx + 1, 0, newPost);
             return { ...t, posts };
@@ -138,9 +268,7 @@ export const useAppStore = create<AppState>()(
       removePost: (threadId, postId) =>
         set((st) => ({
           currentThreads: st.currentThreads.map(t =>
-            t.id === threadId
-              ? { ...t, posts: t.posts.filter(p => p.id !== postId) }
-              : t
+            t.id === threadId ? { ...t, posts: t.posts.filter(p => p.id !== postId) } : t
           ),
         })),
 
@@ -150,10 +278,7 @@ export const useAppStore = create<AppState>()(
             if (t.id !== threadId) return t;
             const hook = t.hooks.find(h => h.id === hookId);
             if (!hook) return t;
-            return {
-              ...t,
-              posts: t.posts.map(p => p.isHook ? { ...p, content: hook.content, charCount: hook.content.length } : p),
-            };
+            return { ...t, posts: t.posts.map(p => p.isHook ? { ...p, content: hook.content, charCount: hook.content.length } : p) };
           }),
         })),
 
@@ -163,10 +288,7 @@ export const useAppStore = create<AppState>()(
             if (t.id !== threadId) return t;
             const cta = t.ctas.find(c => c.id === ctaId);
             if (!cta) return t;
-            return {
-              ...t,
-              posts: t.posts.map(p => p.isCTA ? { ...p, content: cta.content, charCount: cta.content.length } : p),
-            };
+            return { ...t, posts: t.posts.map(p => p.isCTA ? { ...p, content: cta.content, charCount: cta.content.length } : p) };
           }),
         })),
 
@@ -185,16 +307,11 @@ export const useAppStore = create<AppState>()(
         set((st) => ({ history: [gen, ...st.history] }));
       },
       deleteGeneration: (id) => set((st) => ({ history: st.history.filter(h => h.id !== id) })),
+      clearHistory: () => set({ history: [] }),
       loadGeneration: (id) => {
         const gen = get().history.find(h => h.id === id);
         if (!gen) return;
-        set({
-          currentInput: gen.input,
-          currentSnapshot: gen.snapshot,
-          currentThreads: gen.threads,
-          settings: gen.settings,
-          phase: 'success',
-        });
+        set({ currentInput: gen.input, currentSnapshot: gen.snapshot, currentThreads: gen.threads, settings: gen.settings, phase: 'success' });
       },
 
       presets: DEFAULT_PRESETS,
@@ -204,9 +321,7 @@ export const useAppStore = create<AppState>()(
       duplicatePreset: (id) => {
         const pr = get().presets.find(p => p.id === id);
         if (!pr) return;
-        set((st) => ({
-          presets: [...st.presets, { ...pr, id: generateId(), name: `${pr.name} (Copy)`, isDefault: false, createdAt: Date.now() }],
-        }));
+        set((st) => ({ presets: [...st.presets, { ...pr, id: generateId(), name: `${pr.name} (Copy)`, isDefault: false, createdAt: Date.now() }] }));
       },
 
       watchlist: [],
@@ -216,8 +331,7 @@ export const useAppStore = create<AppState>()(
         set((st) => ({ watchlist: [{ ...item, id: generateId(), addedAt: Date.now() }, ...st.watchlist] }));
       },
       removeFromWatchlist: (id) => set((st) => ({ watchlist: st.watchlist.filter(w => w.id !== id) })),
-      updateWatchlistNote: (id, notes) =>
-        set((st) => ({ watchlist: st.watchlist.map(w => w.id === id ? { ...w, notes } : w) })),
+      updateWatchlistNote: (id, notes) => set((st) => ({ watchlist: st.watchlist.map(w => w.id === id ? { ...w, notes } : w) })),
 
       integrationKeys: {},
       integrationTestResults: {},
